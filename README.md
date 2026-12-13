@@ -1,84 +1,106 @@
 # Aplikasi Tracking Belajar & Berbagi Catatan Mahasiswa
 
-Tugas Besar Kelompok 6 — S1 Teknologi Informasi, Telkom University.
+Tugas Besar Mata Kuliah Pemrograman Web (Kelompok 6, Kelas IT-48-03), S1 Teknologi Informasi, Telkom University.
 
-Platform yang menggabungkan manajemen deadline tugas, jadwal, dan catatan pribadi dengan ruang berbagi catatan antar mahasiswa, dilengkapi moderasi konten (otomatis dan manual).
+Platform web full-stack yang menggabungkan manajemen deadline tugas, jadwal kuliah, kalender, checklist belajar mandiri, dan tugas kelompok dengan ruang berbagi catatan antar mahasiswa, dilengkapi moderasi konten otomatis berbasis kata terlarang dan moderasi manual oleh admin.
 
 ## Anggota Kelompok
 
-- Nabil (103032400091)
-- M Daffa AR-Rahman (103032430015)
-- Fathi Arzaq Shiddiq (103032430030)
-- I Made Rama Wijana Putra (103032400)
+- M. Nabil Fabian (`103032400091`)
+- M Daffa AR-Rahman (`103032430015`)
+- Fathi Arzaq Shiddiq (`103032430030`)
+- I Made Rama Wijana Putra (`103032400`)
 
-## Stack
+## Implementasi & Integrasi Framework
 
-- **Backend**: Laravel (REST API) + Laravel Sanctum (token)
-- **Frontend**: React (Vite) + React Router + Tailwind CSS
-- **Database**: PostgreSQL — lokal lewat Docker, online di Supabase
-- **Hosting**: frontend di Vercel; backend ditentukan saat tahap 2 (kandidat: Render, Railway, Laravel Cloud)
+Aplikasi ini dibangun dengan arsitektur decoupled full-stack (REST API + Single Page Application):
+
+- **Backend (`backend/`)**: **Laravel 13** + **Laravel Sanctum**
+  - Menyediakan REST API (`/api/*`) dengan autentikasi Bearer Token (`Authorization: Bearer <token>`).
+  - Manajemen skema database melalui 13 file migration dan seeder kurikulum reguler S1 Teknologi Informasi Telkom University (`MataKuliahSeeder`) serta data contoh (`DatabaseSeeder`).
+  - Proteksi akses dengan middleware `auth:sanctum`, middleware khusus admin (`HanyaAdmin`), validasi parameter route (`whereNumber` / `whereUuid`), serta rate limiting (`throttle:10,1`) pada endpoint `login` dan `register`.
+- **Frontend (`frontend/`)**: **React 19** + **Vite 8** + **React Router** + **Tailwind CSS v4**
+  - Routing SPA berbasis peran pengguna (`MahasiswaLayout` dan `AdminLayout`).
+  - Lapisan konsumsi API terpusat di `frontend/src/api/client.js` dan custom hook `useMuatData` untuk pengelolaan state loading, error, dan data.
+  - Mendukung mode backend penuh (`VITE_API_URL=http://localhost:8000`) maupun mode data lokal untuk pratinjau frontend (`VITE_API_URL` dikosongkan).
+- **Database**: **PostgreSQL 16** (lokal melalui Docker Compose; target produksi di Supabase khusus sebagai PostgreSQL).
+- **Deployment**: Frontend disiapkan untuk Vercel (`frontend/vercel.json`); backend disiapkan untuk hosting terpisah (Render / Railway / Laravel Cloud / home server).
+
+### Alur Komunikasi Aplikasi
+
+```text
+Browser (React + Vite + Tailwind)
+   |  HTTP Request (JSON + Bearer Token Sanctum)
+   v
+Laravel 13 REST API (/api/*)
+   |  Eloquent ORM & Validasi
+   v
+PostgreSQL 16 (Docker: tubes_postgres)
+```
+
+## Fitur Utama & Ringkasan Endpoint API
+
+| Domain | Fitur | Endpoint Utama Laravel | PIC |
+| --- | --- | --- | --- |
+| Auth & Profil | Login, Register, Logout, Profil | `POST /api/login`, `POST /api/register`, `GET/PUT /api/user` | *(isi)* |
+| Tugas | Deadline Tugas (prioritas & status) | `GET/POST/PUT/DELETE /api/tugas` | *(isi)* |
+| Tugas Kelompok | Kelompok, Anggota, dan Tugas Tim | `GET/POST/PUT/DELETE /api/kelompok` | *(isi)* |
+| Catatan | Catatan Pribadi (Markdown), Berbagi, Jelajah, Simpan, Laporan | `GET/POST/PUT/DELETE /api/catatan`, `GET /api/jelajah`, `GET /api/tersimpan` | Nabil |
+| Waktu & Belajar | Jadwal Mingguan | `GET/POST/PUT/DELETE /api/jadwal` | Arzaq |
+| Waktu & Belajar | Kalender Bulanan (gabungan Tugas + Jadwal) | `GET /api/tugas`, `GET /api/jadwal` | Nabil |
+| Waktu & Belajar | Checklist Belajar Mandiri | `GET/POST/DELETE /api/checklist` | *(isi)* |
+| Notifikasi | Notifikasi Dalam Aplikasi | `GET /api/notifikasi`, `POST /api/notifikasi/baca-semua` | *(isi)* |
+| Admin | Ringkasan, Moderasi, Laporan, Mata Kuliah, Kata Terlarang | `GET /api/admin/*`, `POST/PUT/DELETE /api/mata-kuliah` | *(isi)* |
 
 ## Struktur Folder
 
-```
+```text
 WebPro/
-├── backend/          # Laravel API
-├── frontend/         # React + Tailwind
-├── docs/             # Kontrak data, panduan, dokumen pendukung
-├── docker-compose.yml
+├── backend/              # Laravel 13 REST API + Sanctum + Migration & Seeder
+├── frontend/             # React 19 + Vite + React Router + Tailwind CSS v4
+│   └── src/
+│       ├── main.jsx      # Titik awal: memasang <App /> ke index.html
+│       ├── App.jsx       # Daftar alamat URL -> halaman (React Router)
+│       ├── index.css     # Style global + Tailwind
+│       ├── layouts/      # Kerangka halaman (sidebar mahasiswa / admin)
+│       ├── components/   # Komponen UI reusable (PageHeader, SidebarMenu, ...)
+│       ├── hooks/        # useMuatData: memuat data dari src/api
+│       ├── api/          # Client HTTP & fungsi endpoint per domain
+│       ├── utils/        # Helper format tanggal dan nama hari
+│       └── pages/        # Halaman per domain
+│           ├── auth/     # Login, Daftar
+│           ├── tugas/    # Deadline Tugas, Tugas Kelompok
+│           ├── catatan/  # Catatan Saya, Editor, Jelajah, Detail, Tersimpan
+│           ├── waktu/    # Jadwal Mingguan, Kalender, Checklist Belajar
+│           └── admin/    # Ringkasan, Moderasi, Mata Kuliah, Kata Terlarang
+├── docs/                 # Kontrak data API, panduan frontend, dokumen pendukung
+├── docker-compose.yml    # Container PostgreSQL 16 lokal
 ├── .gitignore
 └── .gitattributes
 ```
 
-### Isi `frontend/src`
+Dokumentasi teknis:
 
-```
-src/
-├── main.jsx          # Titik awal: memasang <App /> ke index.html
-├── App.jsx           # Daftar alamat URL -> halaman (React Router)
-├── index.css         # Style global + Tailwind
-├── layouts/          # Kerangka halaman (sidebar mahasiswa / admin)
-├── components/       # Potongan UI yang dipakai berulang (PageHeader, SidebarMenu, ...)
-├── hooks/            # useMuatData: memuat data dari src/api
-├── api/              # Fungsi pengambil data (tahap 1: data palsu, tahap 2: Laravel)
-├── utils/format.js   # Format tanggal dan nama hari
-└── pages/            # Satu file = satu halaman, dikelompokkan per domain
-    ├── auth/         # Login, Daftar
-    ├── tugas/        # Deadline Tugas, Tugas Kelompok
-    ├── catatan/      # Catatan Saya, Editor, Jelajah, Detail, Tersimpan
-    ├── waktu/        # Jadwal Mingguan, Kalender, Checklist Belajar
-    └── admin/        # Ringkasan, Moderasi, Mata Kuliah, Kata Terlarang
-```
-
-## Rencana Pengerjaan
-
-1. **Tahap 1 — Frontend.** Setiap halaman sudah mengambil data palsu dari `frontend/src/api/`. Kerjakan tampilannya di file halaman masing-masing.
-2. **Tahap 2 — Backend.** Bergulir per fitur (boleh mulai sambil mengikuti materi Laravel di kelas): buat API Laravel-nya, lalu ganti isi fungsi di `frontend/src/api/` supaya memanggil backend.
-
-Dokumen wajib baca:
-
-- [`docs/panduan-frontend.md`](docs/panduan-frontend.md): cara kerja React di proyek ini, contekan JSX, aturan main.
-- [`docs/kontrak-data.md`](docs/kontrak-data.md): bentuk data, keputusan desain, daftar endpoint API, pembagian domain.
+- [`docs/panduan-frontend.md`](docs/panduan-frontend.md): cara kerja React di proyek ini, contekan JSX, dan aturan penulisan komponen.
+- [`docs/kontrak-data.md`](docs/kontrak-data.md): bentuk data, keputusan desain, daftar endpoint API, dan pembagian domain.
 
 ## Setup Awal (Sekali Saja)
 
 ### 1. Install prasyarat
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- PHP ≥ 8.3 + Composer (XAMPP dengan PHP 8.2 belum cukup) — disarankan install lewat [Laragon](https://laragon.org/) kalau di Windows
-- Node.js ≥ 20.19
-- Git (CLI atau [GitHub Desktop](https://desktop.github.com/) buat yang belum terbiasa terminal)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (atau Docker Engine di Linux)
+- PHP >= 8.3 + Composer dengan ekstensi `pdo_pgsql` (disarankan lewat [Laragon](https://laragon.org/) di Windows)
+- Node.js >= 20.19
+- Git (CLI atau [GitHub Desktop](https://desktop.github.com/))
 
-Kalau memakai WSL, clone repo di dalam home WSL (misal `~/WebPro`), jangan di `/mnt/c` atau `/mnt/e`. Dari drive Windows, backend jauh lebih lambat dan bisa kena error `Permission denied`.
+Kalau memakai WSL, clone repo di dalam home WSL (misal `~/WebPro`), jangan di `/mnt/c` atau `/mnt/e`. Dari drive Windows, backend jauh lebih lambat dan rentan terkena error `Permission denied`.
 
 ### 2. Clone repo
 
 ```bash
-git clone <url-repo-ini>
+git clone https://github.com/blowmamain-spec/WebPro.git
 cd WebPro
 ```
-
-Atau lewat GitHub Desktop: **File → Clone Repository**.
 
 ### 3. Jalankan database (PostgreSQL via Docker)
 
@@ -88,9 +110,9 @@ Dari root folder repo:
 docker compose up -d
 ```
 
-Satu baris ini aja — Postgres langsung jalan di `localhost:5432`, sama persis buat semua orang. Nggak perlu install PostgreSQL terpisah.
+PostgreSQL langsung berjalan di `localhost:5432` (database `tracking_belajar`, user `postgres`, password `postgres`).
 
-### 4. Setup backend
+### 4. Setup backend (Laravel)
 
 ```bash
 cd backend
@@ -101,9 +123,14 @@ php artisan migrate --seed
 php artisan serve
 ```
 
-Backend jalan di `http://localhost:8000`. `--seed` mengisi daftar mata kuliah, kata terlarang, contoh isi aplikasi, dan akun contoh (`mahasiswa@contoh.ac.id`, `budi@contoh.ac.id`, `siti@contoh.ac.id`, `admin@contoh.ac.id`, password ada di `database/seeders/DatabaseSeeder.php`). Aman dijalankan berkali-kali.
+Pastikan koneksi database di `backend/.env` diarahkan ke `pgsql` (`DB_HOST=127.0.0.1`, `DB_PORT=5432`, `DB_DATABASE=tracking_belajar`, `DB_USERNAME=postgres`, `DB_PASSWORD=postgres`). Backend berjalan di `http://localhost:8000`.
 
-### 5. Setup frontend
+Perintah `--seed` aman dijalankan berkali-kali dan otomatis mengisi kurikulum mata kuliah, kata terlarang, contoh data, serta akun demo berikut (password default: `password`, hanya untuk environment non-production):
+
+- **Mahasiswa**: `mahasiswa@contoh.ac.id`, `budi@contoh.ac.id`, `siti@contoh.ac.id`
+- **Admin**: `admin@contoh.ac.id`
+
+### 5. Setup frontend (React + Vite)
 
 Di terminal baru:
 
@@ -114,58 +141,38 @@ npm install
 npm run dev
 ```
 
-Frontend jalan di `http://localhost:5173`.
+Frontend berjalan di `http://localhost:5173`.
 
 Isi `VITE_API_URL` di `frontend/.env` menentukan sumber datanya:
 
-- **Kosong** (bawaan): semua fitur memakai data palsu, backend tidak perlu dijalankan.
-- **`http://localhost:8000`**: semua fitur memakai backend Laravel dan datanya tersimpan di database. Halaman Kalender dan Beranda ikut membaca data dari fitur lain.
+- **Kosong** (bawaan): semua fitur memakai data palsu (`src/api/data-palsu.js`), backend tidak perlu dijalankan.
+- **`http://localhost:8000`**: semua fitur terhubung ke backend Laravel dan tersimpan di PostgreSQL.
 
 Setelah mengubah file `.env`, jalankan ulang `npm run dev`.
 
 ## Deploy Frontend ke Vercel
 
-1. Login ke [Vercel](https://vercel.com) pakai akun GitHub, lalu **Add New → Project** dan pilih repo ini.
-2. Isi **Root Directory** dengan `frontend`. Framework terdeteksi otomatis sebagai Vite.
-3. Di **Environment Variables**, isi `VITE_API_URL` dengan alamat backend online. Selama backend belum online, kosongkan saja supaya situsnya tetap jalan dengan data palsu.
-4. Klik **Deploy**. Setelah itu setiap push ke `main` otomatis di-deploy, dan setiap Pull Request dapat link preview sendiri.
-
-File `frontend/vercel.json` membuat semua alamat (misal `/tugas`) diarahkan ke `index.html`, supaya halaman tidak 404 waktu di-refresh.
+1. Login ke [Vercel](https://vercel.com) menggunakan akun GitHub, pilih **Add New -> Project**, lalu pilih repo ini.
+2. Isi **Root Directory** dengan `frontend` (framework Vite terdeteksi otomatis).
+3. Di **Environment Variables**, isi `VITE_API_URL` dengan URL backend online (atau kosongkan sementara untuk mode data palsu).
+4. Klik **Deploy**. File `frontend/vercel.json` mengarahkan semua path SPA ke `index.html` agar tidak 404 saat di-refresh.
 
 ## Alur Kerja Git
 
 Branch utama:
 
-- `main` — stabil, otomatis di-deploy ke Vercel.
-- `dev` — integrasi semua fitur, tempat testing bareng sebelum masuk `main`.
-- `fitur/<nama-fitur>` — satu branch per fitur, cabang dari `dev`.
+- `main`: branch stabil, sumber deployment.
+- `dev`: branch integrasi fitur sebelum masuk ke `main`.
+- `fitur/<nama-fitur>`: satu branch per fitur.
 
 Langkah kerja:
 
 1. `git checkout dev && git pull`
 2. `git checkout -b fitur/nama-fitur-kamu`
-3. Kerjain, commit sesering yang nyaman.
-4. Push branch, buka Pull Request ke `dev` di GitHub.
-5. Minimal 1 orang lain review sebelum di-merge.
-6. **Jangan push langsung ke `main` atau `dev`** — selalu lewat Pull Request.
+3. Kerjakan dan commit memakai format Conventional Commits (`feat(...)`, `fix(...)`, `docs(...)`, dll).
+4. Push branch dan buka Pull Request ke `dev` di GitHub untuk direview sebelum merge.
 
-Buat yang pakai GitHub Desktop: semua langkah di atas ada tombolnya — "Current Branch" buat bikin/pindah branch, "Commit to ..." buat commit, "Push origin" buat push, dan tombol "Create Pull Request" buka ke GitHub.com.
+## Role Pengguna
 
-## Pembagian Fitur & PIC
-
-| Fitur | PIC |
-| --- | --- |
-| Deadline Tugas (dengan prioritas) | *(isi)* |
-| Notifikasi | *(isi)* |
-| Catatan | Nabil |
-| Kalender | *(isi)* |
-| Berbagi Catatan (posting, filter per matkul/tingkat) | Nabil |
-| Simpan Catatan | Nabil |
-| Checklist Belajar Mandiri | *(isi)* |
-| Tugas Kelompok | *(isi)* |
-| Jadwal Mingguan | Arzaq |
-
-## Role
-
-- **Mahasiswa** — mengelola deadline tugas, jadwal, kalender, catatan pribadi, checklist belajar mandiri, tugas kelompok, serta memposting dan menyimpan catatan.
-- **Admin** — memoderasi konten yang diposting dan mengelola kategori mata kuliah.
+- **Mahasiswa**: mengelola deadline tugas, jadwal, kalender, catatan pribadi, checklist belajar mandiri, tugas kelompok, serta memposting dan menyimpan catatan.
+- **Admin**: memoderasi konten yang diposting, menindaklanjuti laporan pengguna, mengelola kata terlarang, dan mengelola daftar mata kuliah.
