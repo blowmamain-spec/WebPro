@@ -11,7 +11,7 @@ Bisa diakses langsung demonya di https://web-pro-beryl.vercel.app/
 - M. Nabil Fabian (`103032400091`)
 - M Daffa AR-Rahman (`103032430015`)
 - Fathi Arzaq Shiddiq (`103032430030`)
-- I Made Rama Wijana Putra (`103032400...`)
+- I Made Rama Wijana Putra (`103032400126`)
 
 ## Implementasi & Integrasi Framework
 
