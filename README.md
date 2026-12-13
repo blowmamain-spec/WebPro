@@ -4,12 +4,14 @@ Tugas Besar Mata Kuliah Pemrograman Web (Kelompok 6, Kelas IT-48-03), S1 Teknolo
 
 Platform web full-stack yang menggabungkan manajemen deadline tugas, jadwal kuliah, kalender, checklist belajar mandiri, dan tugas kelompok dengan ruang berbagi catatan antar mahasiswa, dilengkapi moderasi konten otomatis berbasis kata terlarang dan moderasi manual oleh admin.
 
+Bisa diakses langsung demonya di https://web-pro-beryl.vercel.app/
+
 ## Anggota Kelompok
 
 - M. Nabil Fabian (`103032400091`)
 - M Daffa AR-Rahman (`103032430015`)
 - Fathi Arzaq Shiddiq (`103032430030`)
-- I Made Rama Wijana Putra (`103032400`)
+- I Made Rama Wijana Putra (`103032400...`)
 
 ## Implementasi & Integrasi Framework
 
